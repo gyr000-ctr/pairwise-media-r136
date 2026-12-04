@@ -14,9 +14,18 @@ def _raises(fn, exc=ValueError):
 def _h():
     return hitreaction.HitReaction({'head': 1.5, 'body': 1.0}, 2.0)
 
+
+def _value_positive_after_hit():
+    # 修正原冒烟用例的实例笔误：hit 与 value 必须作用在同一个实例上；
+    # 原写法在元组两个元素里各调一次 _h()，value() 读到的是另一个
+    # 从未受击的新实例（初始值 0），任何正确实现都无法使 0 > 0 成立。
+    h = _h()
+    h.hit('head', 1.0)
+    return h.value() > 0.0
+
 CASES = [
     ("hit", lambda: isinstance(_h().hit('head', 1.0), float)),
-    ("value", lambda: (_h().hit('head', 1.0), _h().value() > 0.0)[1]),
+    ("value", _value_positive_after_hit),
     ("cap", lambda: (_h().hit('head', 10.0), _h().value() <= 2.0 + 1e-12)[1]),
     ("weights", lambda: abs(sum(_h().weights().values()) - 1.0) < 1e-12),
     ("decay", lambda: (_h().hit('body', 1.0), _h().hit('body', 1.0), _h().value()) [2] is not None),
